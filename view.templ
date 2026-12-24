@@ -85,6 +85,24 @@ templ tagLinks(s snippet, q url.Values) {
 	}
 }
 
+// Keep every pixel of the hidden preview independent of the saved snippet.
+var hiddenSample = snippet{Language: "Python", Body: `from collections import Counter
+
+def summarize_orders(orders):
+    totals = Counter()
+    for order in orders:
+        if order.status == "complete":
+            totals[order.region] += order.quantity
+    return totals
+
+for region, count in summarize_orders(orders).most_common():
+    print(f"{region}: {count} items")
+`}.highlight()
+
+templ sampleCode() {
+	<div class="sample-code" inert aria-hidden="true">@templ.Raw(hiddenSample)</div>
+}
+
 templ library(list []snippet, tags []string, q url.Values, page int) {
 	@layout("Snippets") {
 		<h1>Snippets</h1>
@@ -137,7 +155,10 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 						aria-describedby={ placeholderID }
 					}>
 						if s.Hidden {
-							<div id={ placeholderID } class="snippet-placeholder grid place-items-center text-sm font-medium text-zinc-400">Hidden</div>
+							<div class="snippet-placeholder grid place-items-center">
+								@sampleCode()
+								<div id={ placeholderID } class="relative rounded-md bg-zinc-900 px-3 py-1 text-sm font-medium text-zinc-300">Hidden</div>
+							</div>
 						} else {
 							@templ.Raw(s.highlight())
 						}
@@ -198,7 +219,8 @@ templ detail(s snippet) {
 			@tagLinks(s, nil)
 			if s.Hidden {
 				<div class="snippet-placeholder grid place-items-center" x-bind:hidden="revealed">
-					<div class="grid justify-items-center gap-2">
+					@sampleCode()
+					<div class="relative grid justify-items-center gap-2">
 						<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="false" x-ref="revealButton" x-on:click="reveal()" x-bind:aria-busy="(request !== null).toString()" x-text="request ? 'Revealing…' : 'Reveal snippet'">Reveal snippet</button>
 						<p class="text-sm text-rose-300" role="alert" hidden x-bind:hidden="!failed">Could not reveal the snippet. Try again.</p>
 					</div>

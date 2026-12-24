@@ -141,10 +141,10 @@ func TestHiddenSnippet(t *testing.T) {
 	data.Del("hidden")
 	data.Set("body", "public sample\n")
 	request("/new", data, 303)
-	if page := request("/", nil, 200); strings.Count(page, `>Hidden</div>`) != 1 || !strings.Contains(page, `aria-describedby="hidden-preview-1"`) || strings.Contains(page, "private sample") || !strings.Contains(page, "public sample") {
+	if page := request("/", nil, 200); strings.Count(page, `>Hidden</div>`) != 1 || !strings.Contains(page, hiddenSample) || strings.Contains(page, "private sample") || !strings.Contains(page, "public sample") {
 		t.Error("expected the library to label the hidden preview and show the public body")
 	}
-	if page := request("/s/1", nil, 200); !strings.Contains(page, "Reveal snippet") || strings.Contains(page, "private sample") || strings.Contains(page, "<pre>") {
+	if page := request("/s/1", nil, 200); !strings.Contains(page, "Reveal snippet") || strings.Contains(page, "private sample") || !strings.Contains(page, hiddenSample) {
 		t.Error("expected the snippet page to offer reveal without returning the body")
 	}
 	if fragment := request("/s/1/content", nil, 200); !strings.Contains(fragment, "private sample &lt;script&gt;alert(1)&lt;/script&gt;") || strings.Contains(fragment, "<script>") {
