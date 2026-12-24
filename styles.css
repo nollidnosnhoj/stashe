@@ -37,7 +37,7 @@ pre {background:#101115!important; padding:1.25rem; font:14px/1.7 ui-monospace,m
 }
 .preview pre {height:164px;overflow:hidden;font-size:13px}
 .snippet-code[inert] pre {max-height:164px;overflow:hidden}
-.snippet-code[inert] code {display:block;filter:blur(10px);opacity:.5}
+.snippet-code[inert] code {display:block;filter:blur(4px);opacity:.5}
 .art {width:120px;height:90px;margin:0 auto 32px;position:relative;transform:rotate(-5deg);box-shadow:0 0 80px #ffb45420}
 .art:before,.art div {position:absolute;inset:0;border:1px solid #80603b;border-radius:12px;background:#32291e}
 .art:before {content:"";transform:rotate(16deg) translate(7px,-7px)}
