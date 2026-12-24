@@ -87,16 +87,22 @@ templ tagLinks(s snippet, q url.Values) {
 
 // Keep every pixel of the hidden preview independent of the saved snippet.
 var hiddenSample = snippet{Language: "Python", Body: `from collections import Counter
+from datetime import date, timedelta
 
-def summarize_orders(orders):
+def summarize_orders(orders, start_date, end_date):
     totals = Counter()
     for order in orders:
-        if order.status == "complete":
+        if order.status != "complete":
+            continue
+        if start_date <= order.shipped_on < end_date:
             totals[order.region] += order.quantity
     return totals
 
-for region, count in summarize_orders(orders).most_common():
-    print(f"{region}: {count} items")
+today = date.today()
+weekly_totals = summarize_orders(orders, today - timedelta(days=7), today)
+for region, count in weekly_totals.most_common():
+    print(f"{region}: {count:,} items shipped this week")
+print(f"Total shipped: {weekly_totals.total():,}")
 `}.highlight()
 
 templ sampleCode() {
