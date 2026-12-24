@@ -49,7 +49,18 @@ func (s snippet) highlight() string {
 			}
 		}
 	}
-	return "<pre>" + html.EscapeString(s.Body) + "</pre>"
+	// Match Chroma's line wrappers so the viewer can number plain text too.
+	var b strings.Builder
+	b.WriteString(`<pre><code class="plain">`)
+	for line := range strings.SplitAfterSeq(s.Body, "\n") {
+		if line != "" {
+			b.WriteString("<span>")
+			b.WriteString(html.EscapeString(line))
+			b.WriteString("</span>")
+		}
+	}
+	b.WriteString("</code></pre>")
+	return b.String()
 }
 
 func migrate(db *sql.DB) error {

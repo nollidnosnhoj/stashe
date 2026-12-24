@@ -1,6 +1,39 @@
 document.addEventListener('alpine:init', () => {
+  const numbersKey = 'stashe.lineNumbers'
   Alpine.data('snippetEditor', () => ({
+    restoreEditor() {
+      try {
+        this.$refs.lineToggle.checked = localStorage.getItem(numbersKey) === 'true'
+      } catch {
+        // The toggle still works when browser storage is disabled.
+      }
+      this.paint()
+    },
+    toggleNumbers() {
+      this.numberLines()
+      try {
+        localStorage.setItem(numbersKey, String(this.$refs.lineToggle.checked))
+      } catch {
+        // Keep the setting for this editor session.
+      }
+    },
+    numberLines() {
+      const { body, numbers, lineToggle } = this.$refs
+      numbers.hidden = !lineToggle.checked
+      if (!numbers.hidden) {
+        // Mirror the text so wrapped rows take up space without extra numbers.
+        const lines = body.value.split('\n')
+        numbers.parentElement.style.setProperty('--digits', Math.max(2, String(lines.length).length))
+        while (numbers.childElementCount > lines.length) numbers.lastChild.remove()
+        lines.forEach((line, index) => {
+          const row = numbers.children[index] || numbers.appendChild(document.createElement('div'))
+          if (row.textContent !== line) row.textContent = line
+        })
+      }
+      this.syncScroll()
+    },
     paint() {
+      this.numberLines()
       const { body, language, syntax } = this.$refs
       const aliases = { 'C++': 'cpp', Dockerfile: 'docker', Terraform: 'hcl' }
       const name = aliases[language.value] || language.value.toLowerCase()
@@ -18,7 +51,8 @@ document.addEventListener('alpine:init', () => {
       }
     },
     syncScroll() {
-      const { body, syntax } = this.$refs
+      const { body, syntax, numbers } = this.$refs
+      numbers.scrollTop = body.scrollTop
       syntax.scrollTop = body.scrollTop
       syntax.scrollLeft = body.scrollLeft
     }
@@ -107,18 +141,17 @@ document.addEventListener('alpine:init', () => {
     }
   }))
 
-  const wrapKey = 'stashe.wrapLines'
-  Alpine.data('wrapLines', () => ({
+  Alpine.data('viewerToggle', setting => ({
     restore() {
       try {
-        this.$el.checked = localStorage.getItem(wrapKey) === 'true'
+        this.$el.checked = localStorage.getItem('stashe.' + setting) === 'true'
       } catch {
         // The native checkbox still works when storage is blocked.
       }
     },
     save() {
       try {
-        localStorage.setItem(wrapKey, String(this.$el.checked))
+        localStorage.setItem('stashe.' + setting, String(this.$el.checked))
       } catch {
         // Keep the current page's setting if storage is unavailable.
       }

@@ -166,9 +166,13 @@ templ detail(s snippet) {
 		<section class="panel">
 			<div class="flex flex-wrap items-center gap-4 p-4 text-sm text-zinc-400">
 				<span class="badge">{ s.Language }</span>{ s.Updated }
-				<div class="ml-auto flex items-center gap-4">
+				<div class="ml-auto flex flex-wrap items-center gap-4">
 					<label class="flex items-center gap-2 cursor-pointer hover:text-amber-300">
-						<input type="checkbox" id="wrap-lines" autocomplete="off" x-data="wrapLines" x-init="restore()" x-on:pageshow.window="restore()" x-on:change="save()" class="size-4 accent-amber-400"/>
+						<input type="checkbox" id="show-numbers" autocomplete="off" x-data="viewerToggle('lineNumbers')" x-init="restore()" x-on:pageshow.window="restore()" x-on:change="save()" class="size-4 accent-amber-400"/>
+						Line numbers
+					</label>
+					<label class="flex items-center gap-2 cursor-pointer hover:text-amber-300">
+						<input type="checkbox" id="wrap-lines" autocomplete="off" x-data="viewerToggle('wrapLines')" x-init="restore()" x-on:pageshow.window="restore()" x-on:change="save()" class="size-4 accent-amber-400"/>
 						Wrap lines
 					</label>
 					<a class="link" href={ s.path() + "/raw" }>Raw</a>
@@ -184,7 +188,7 @@ templ detail(s snippet) {
 templ editor(s snippet, tags []string) {
 	@layout("Editor") {
 		<script src="/static/prism.js" data-manual></script>
-		<form method="post" class="max-w-4xl mx-auto space-y-6" x-data="snippetEditor" x-init="$nextTick(() => paint())" x-on:pageshow.window="paint()">
+		<form method="post" class="max-w-4xl mx-auto space-y-6" x-data="snippetEditor" x-init="$nextTick(() => restoreEditor())" x-on:pageshow.window="restoreEditor()">
 			if s.ID==0 {
 				<h1>New snippet</h1>
 			} else {
@@ -235,8 +239,15 @@ templ editor(s snippet, tags []string) {
 				</ul>
 			</div>
 			<div class="grid gap-2">
-				<label for="body">Content</label>
+				<div class="flex items-center justify-between gap-2">
+					<label for="body">Content</label>
+					<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
+						<input type="checkbox" class="size-4 accent-amber-400" autocomplete="off" x-ref="lineToggle" x-on:change="toggleNumbers()"/>
+						Line numbers
+					</label>
+				</div>
 				<div class="editor">
+					<div class="line-numbers" hidden x-ref="numbers" aria-hidden="true"></div>
 					<div class="syntax" hidden x-ref="syntax" aria-hidden="true"></div>
 					<textarea id="body" x-ref="body" x-on:input="paint()" x-on:scroll="syncScroll()" name="body" rows="17" required spellcheck="false" placeholder="Paste code or text here…">{ "\n"+s.Body }</textarea>
 				</div>

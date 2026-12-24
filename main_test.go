@@ -173,3 +173,11 @@ func TestTags(t *testing.T) {
 		t.Fatalf("unexpected tags after deletion: %v %v", tags, err)
 	}
 }
+
+func TestViewerPlainTextLines(t *testing.T) {
+	s := snippet{Language: "Text", Body: "first\n\n<script>\nlast"}
+	html := s.highlight()
+	if strings.Count(html, "<span>") != 4 || !strings.Contains(html, "&lt;script&gt;") {
+		t.Fatalf("expected four escaped lines, got %s", html)
+	}
+}

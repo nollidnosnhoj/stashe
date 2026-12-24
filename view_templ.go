@@ -805,14 +805,14 @@ func detail(s snippet) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "<div class=\"ml-auto flex items-center gap-4\"><label class=\"flex items-center gap-2 cursor-pointer hover:text-amber-300\"><input type=\"checkbox\" id=\"wrap-lines\" autocomplete=\"off\" x-data=\"wrapLines\" x-init=\"restore()\" x-on:pageshow.window=\"restore()\" x-on:change=\"save()\" class=\"size-4 accent-amber-400\"> Wrap lines</label> <a class=\"link\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "<div class=\"ml-auto flex flex-wrap items-center gap-4\"><label class=\"flex items-center gap-2 cursor-pointer hover:text-amber-300\"><input type=\"checkbox\" id=\"show-numbers\" autocomplete=\"off\" x-data=\"viewerToggle('lineNumbers')\" x-init=\"restore()\" x-on:pageshow.window=\"restore()\" x-on:change=\"save()\" class=\"size-4 accent-amber-400\"> Line numbers</label> <label class=\"flex items-center gap-2 cursor-pointer hover:text-amber-300\"><input type=\"checkbox\" id=\"wrap-lines\" autocomplete=\"off\" x-data=\"viewerToggle('wrapLines')\" x-init=\"restore()\" x-on:pageshow.window=\"restore()\" x-on:change=\"save()\" class=\"size-4 accent-amber-400\"> Wrap lines</label> <a class=\"link\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var36 string
 			templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.path() + "/raw").ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 174, Col: 45}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 178, Col: 45}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 			if templ_7745c5c3_Err != nil {
@@ -885,7 +885,7 @@ func editor(s snippet, tags []string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "<script src=\"/static/prism.js\" data-manual></script> <form method=\"post\" class=\"max-w-4xl mx-auto space-y-6\" x-data=\"snippetEditor\" x-init=\"$nextTick(() => paint())\" x-on:pageshow.window=\"paint()\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "<script src=\"/static/prism.js\" data-manual></script> <form method=\"post\" class=\"max-w-4xl mx-auto space-y-6\" x-data=\"snippetEditor\" x-init=\"$nextTick(() => restoreEditor())\" x-on:pageshow.window=\"restoreEditor()\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -907,7 +907,7 @@ func editor(s snippet, tags []string) templ.Component {
 			var templ_7745c5c3_Var39 string
 			templ_7745c5c3_Var39, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.Title).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 194, Col: 86}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 198, Col: 86}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var39)
 			if templ_7745c5c3_Err != nil {
@@ -928,7 +928,7 @@ func editor(s snippet, tags []string) templ.Component {
 			var templ_7745c5c3_Var40 string
 			templ_7745c5c3_Var40, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strings.Join(tags, ",")).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 197, Col: 90}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 201, Col: 90}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var40)
 			if templ_7745c5c3_Err != nil {
@@ -949,20 +949,20 @@ func editor(s snippet, tags []string) templ.Component {
 			var templ_7745c5c3_Var41 string
 			templ_7745c5c3_Var41, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.Tags).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 212, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 216, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var41)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "\" maxlength=\"512\" placeholder=\"Add a tag…\" spellcheck=\"false\" autocomplete=\"off\" role=\"combobox\" aria-autocomplete=\"list\" aria-controls=\"tag-options\" x-bind:aria-expanded=\"matches.length > 0\" x-bind:aria-activedescendant=\"active >= 0 ? 'tag-option-' + active : null\" x-ref=\"field\" x-init=\"setup($el)\" x-on:input=\"update($event)\" x-on:focus=\"suggest()\" x-on:click=\"suggest()\" x-on:blur=\"commit($el.value)\" x-on:keydown=\"navigate($event)\"></div><ul id=\"tag-options\" role=\"listbox\" aria-label=\"Existing tags\" x-show=\"matches.length\" style=\"display:none\" class=\"absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl\"><template x-for=\"(tag, index) in matches\" x-bind:key=\"tag\"><li role=\"option\" x-bind:id=\"'tag-option-' + index\" x-bind:aria-selected=\"index === active\" class=\"cursor-pointer rounded-md px-3 py-2 text-sm wrap-anywhere hover:bg-zinc-800 aria-selected:bg-zinc-700 aria-selected:text-amber-300\" x-on:mousedown.prevent x-on:click=\"choose(tag)\" x-text=\"tag\"></li></template></ul></div><div class=\"grid gap-2\"><label for=\"body\">Content</label><div class=\"editor\"><div class=\"syntax\" hidden x-ref=\"syntax\" aria-hidden=\"true\"></div><textarea id=\"body\" x-ref=\"body\" x-on:input=\"paint()\" x-on:scroll=\"syncScroll()\" name=\"body\" rows=\"17\" required spellcheck=\"false\" placeholder=\"Paste code or text here…\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "\" maxlength=\"512\" placeholder=\"Add a tag…\" spellcheck=\"false\" autocomplete=\"off\" role=\"combobox\" aria-autocomplete=\"list\" aria-controls=\"tag-options\" x-bind:aria-expanded=\"matches.length > 0\" x-bind:aria-activedescendant=\"active >= 0 ? 'tag-option-' + active : null\" x-ref=\"field\" x-init=\"setup($el)\" x-on:input=\"update($event)\" x-on:focus=\"suggest()\" x-on:click=\"suggest()\" x-on:blur=\"commit($el.value)\" x-on:keydown=\"navigate($event)\"></div><ul id=\"tag-options\" role=\"listbox\" aria-label=\"Existing tags\" x-show=\"matches.length\" style=\"display:none\" class=\"absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl\"><template x-for=\"(tag, index) in matches\" x-bind:key=\"tag\"><li role=\"option\" x-bind:id=\"'tag-option-' + index\" x-bind:aria-selected=\"index === active\" class=\"cursor-pointer rounded-md px-3 py-2 text-sm wrap-anywhere hover:bg-zinc-800 aria-selected:bg-zinc-700 aria-selected:text-amber-300\" x-on:mousedown.prevent x-on:click=\"choose(tag)\" x-text=\"tag\"></li></template></ul></div><div class=\"grid gap-2\"><div class=\"flex items-center justify-between gap-2\"><label for=\"body\">Content</label> <label class=\"flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300\"><input type=\"checkbox\" class=\"size-4 accent-amber-400\" autocomplete=\"off\" x-ref=\"lineToggle\" x-on:change=\"toggleNumbers()\"> Line numbers</label></div><div class=\"editor\"><div class=\"line-numbers\" hidden x-ref=\"numbers\" aria-hidden=\"true\"></div><div class=\"syntax\" hidden x-ref=\"syntax\" aria-hidden=\"true\"></div><textarea id=\"body\" x-ref=\"body\" x-on:input=\"paint()\" x-on:scroll=\"syncScroll()\" name=\"body\" rows=\"17\" required spellcheck=\"false\" placeholder=\"Paste code or text here…\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs("\n" + s.Body)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 241, Col: 190}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 252, Col: 190}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 			if templ_7745c5c3_Err != nil {
@@ -985,7 +985,7 @@ func editor(s snippet, tags []string) templ.Component {
 				var templ_7745c5c3_Var43 string
 				templ_7745c5c3_Var43, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.path()).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 248, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view.templ`, Line: 259, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var43)
 				if templ_7745c5c3_Err != nil {

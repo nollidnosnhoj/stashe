@@ -23,6 +23,18 @@
 pre {background:#101115!important; padding:1.25rem; font:14px/1.7 ui-monospace,monospace; overflow:auto;tab-size:4}
 .preview pre,
 .panel:has(#wrap-lines:checked) .code pre {white-space:pre-wrap; overflow-wrap:anywhere}
+.code pre > code { display:block; counter-reset:snippet-line }
+.code pre > code > span { display:block }
+.code code:has(> span:nth-child(1000)) { --digits:5 }
+.code code:has(> span:nth-child(100000)) { --digits:7 }
+.panel:has(#show-numbers:checked) .code pre > code > span {
+  position:relative; padding-left:calc((var(--digits, 3) + 2.5) * 1ch); counter-increment:snippet-line;
+}
+.panel:has(#show-numbers:checked) .code pre > code > span::before {
+  content:counter(snippet-line); position:absolute; top:0; left:0;
+  width:calc((var(--digits, 3) + 1.5) * 1ch); height:100%; padding-right:1ch; text-align:right;
+  color:#a1a1aa; border-right:1px solid #3f3f46; user-select:none;
+}
 .preview pre {height:164px;overflow:hidden;font-size:13px}
 .art {width:120px;height:90px;margin:0 auto 32px;position:relative;transform:rotate(-5deg);box-shadow:0 0 80px #ffb45420}
 .art:before,.art div {position:absolute;inset:0;border:1px solid #80603b;border-radius:12px;background:#32291e}
@@ -34,14 +46,29 @@ pre {background:#101115!important; padding:1.25rem; font:14px/1.7 ui-monospace,m
 
 /* The textarea owns input, selection and resizing. Keep both layers aligned. */
 .editor { position:relative; min-width:0; background:#18181b; border-radius:.5rem }
-.editor textarea, .syntax {
+.editor textarea, .syntax, .line-numbers {
   display:block; margin:0; padding:.75rem 1rem; border:1px solid #3f3f46;
   border-radius:.5rem; font:14px/1.5rem ui-monospace,monospace;
   font-variant-ligatures:none; tab-size:4; white-space:pre-wrap;
   overflow-wrap:break-word; scrollbar-gutter:stable;
 }
 .syntax { position:absolute; inset:0; overflow:hidden; pointer-events:none; color:#f8f8f2 }
-.syntax[hidden] { display:none }
+.syntax[hidden], .line-numbers[hidden] { display:none }
+.editor:has(.line-numbers:not([hidden])) > * {
+  padding-left:calc(var(--digits) * 1ch + 2.5rem);
+}
+.line-numbers {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none; user-select:none;
+  visibility:hidden; counter-reset:line;
+}
+.line-numbers > div {
+  position:relative; min-height:1.5rem; counter-increment:line;
+}
+.line-numbers > div::before {
+  content:counter(line); visibility:visible; position:absolute; right:calc(100% + 1rem);
+  top:0; padding-right:.75rem; border-right:1px solid #3f3f46; color:#a1a1aa;
+  height:100%; white-space:nowrap;
+}
 .editor textarea { position:relative; resize:vertical; background:transparent }
 .syntax:not([hidden]) + textarea { color:transparent; caret-color:#fff }
 .editor textarea::selection { background:#64748b80 }
