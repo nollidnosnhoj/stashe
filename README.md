@@ -2,6 +2,8 @@
 
 Stashe is a self-hosted library for code and text snippets on your homelab. Search by title or content, filter by tag or language, and favorite snippets you use often. The editor highlights code as you type.
 
+**Disclaimer:** This application was vibe-coded. 
+
 ## Install from GitHub Container Registry
 
 Use `:latest` for the most recently published image or pin a release such as `:v1.2.3`.
