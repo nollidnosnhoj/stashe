@@ -1,6 +1,6 @@
 -- name: ListSnippets :many
 SELECT id, title, language, CAST(substr(body, 1, 1200) AS TEXT) AS body,
-       CAST(date(updated) AS TEXT) AS updated, star,
+       CAST(date(updated) AS TEXT) AS updated, star, blurred,
        CAST(coalesce((SELECT group_concat(tag, ',') FROM snippet_tags
                       WHERE snippet_id = snippet_list.id), '') AS TEXT) AS tags
 FROM snippet_list
@@ -20,16 +20,16 @@ ORDER BY
 LIMIT 13 OFFSET sqlc.arg(skip);
 
 -- name: GetSnippet :one
-SELECT id, title, language, body, CAST(date(updated) AS TEXT) AS updated, star,
+SELECT id, title, language, body, CAST(date(updated) AS TEXT) AS updated, star, blurred,
        CAST(coalesce((SELECT group_concat(tag, ',') FROM snippet_tags
                       WHERE snippet_id = snippet_list.id), '') AS TEXT) AS tags
 FROM snippet_list WHERE id = ?;
 
 -- name: CreateSnippet :one
-INSERT INTO snippets (title, language, body) VALUES (?, ?, ?) RETURNING id;
+INSERT INTO snippets (title, language, body, blurred) VALUES (?, ?, ?, ?) RETURNING id;
 
 -- name: UpdateSnippet :one
-UPDATE snippets SET title = ?, language = ?, body = ?, updated = CURRENT_TIMESTAMP
+UPDATE snippets SET title = ?, language = ?, body = ?, blurred = ?, updated = CURRENT_TIMESTAMP
 WHERE id = ? RETURNING id;
 
 -- name: ToggleFavorite :one

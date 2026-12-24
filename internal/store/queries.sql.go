@@ -33,17 +33,23 @@ func (q *Queries) ClearTags(ctx context.Context, snippetID int64) error {
 }
 
 const createSnippet = `-- name: CreateSnippet :one
-INSERT INTO snippets (title, language, body) VALUES (?, ?, ?) RETURNING id
+INSERT INTO snippets (title, language, body, blurred) VALUES (?, ?, ?, ?) RETURNING id
 `
 
 type CreateSnippetParams struct {
 	Title    string
 	Language string
 	Body     string
+	Blurred  bool
 }
 
 func (q *Queries) CreateSnippet(ctx context.Context, arg CreateSnippetParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createSnippet, arg.Title, arg.Language, arg.Body)
+	row := q.db.QueryRowContext(ctx, createSnippet,
+		arg.Title,
+		arg.Language,
+		arg.Body,
+		arg.Blurred,
+	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -61,7 +67,7 @@ func (q *Queries) DeleteSnippet(ctx context.Context, id int64) (int64, error) {
 }
 
 const getSnippet = `-- name: GetSnippet :one
-SELECT id, title, language, body, CAST(date(updated) AS TEXT) AS updated, star,
+SELECT id, title, language, body, CAST(date(updated) AS TEXT) AS updated, star, blurred,
        CAST(coalesce((SELECT group_concat(tag, ',') FROM snippet_tags
                       WHERE snippet_id = snippet_list.id), '') AS TEXT) AS tags
 FROM snippet_list WHERE id = ?
@@ -74,6 +80,7 @@ type GetSnippetRow struct {
 	Body     string
 	Updated  string
 	Star     int64
+	Blurred  bool
 	Tags     string
 }
 
@@ -87,6 +94,7 @@ func (q *Queries) GetSnippet(ctx context.Context, id int64) (GetSnippetRow, erro
 		&i.Body,
 		&i.Updated,
 		&i.Star,
+		&i.Blurred,
 		&i.Tags,
 	)
 	return i, err
@@ -94,7 +102,7 @@ func (q *Queries) GetSnippet(ctx context.Context, id int64) (GetSnippetRow, erro
 
 const listSnippets = `-- name: ListSnippets :many
 SELECT id, title, language, CAST(substr(body, 1, 1200) AS TEXT) AS body,
-       CAST(date(updated) AS TEXT) AS updated, star,
+       CAST(date(updated) AS TEXT) AS updated, star, blurred,
        CAST(coalesce((SELECT group_concat(tag, ',') FROM snippet_tags
                       WHERE snippet_id = snippet_list.id), '') AS TEXT) AS tags
 FROM snippet_list
@@ -130,6 +138,7 @@ type ListSnippetsRow struct {
 	Body     string
 	Updated  string
 	Star     int64
+	Blurred  bool
 	Tags     string
 }
 
@@ -156,6 +165,7 @@ func (q *Queries) ListSnippets(ctx context.Context, arg ListSnippetsParams) ([]L
 			&i.Body,
 			&i.Updated,
 			&i.Star,
+			&i.Blurred,
 			&i.Tags,
 		); err != nil {
 			return nil, err
@@ -210,7 +220,7 @@ func (q *Queries) ToggleFavorite(ctx context.Context, id int64) (int64, error) {
 }
 
 const updateSnippet = `-- name: UpdateSnippet :one
-UPDATE snippets SET title = ?, language = ?, body = ?, updated = CURRENT_TIMESTAMP
+UPDATE snippets SET title = ?, language = ?, body = ?, blurred = ?, updated = CURRENT_TIMESTAMP
 WHERE id = ? RETURNING id
 `
 
@@ -218,6 +228,7 @@ type UpdateSnippetParams struct {
 	Title    string
 	Language string
 	Body     string
+	Blurred  bool
 	ID       int64
 }
 
@@ -226,6 +237,7 @@ func (q *Queries) UpdateSnippet(ctx context.Context, arg UpdateSnippetParams) (i
 		arg.Title,
 		arg.Language,
 		arg.Body,
+		arg.Blurred,
 		arg.ID,
 	)
 	var id int64

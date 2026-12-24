@@ -119,6 +119,49 @@ func doRequest(t *testing.T, handler http.Handler, path string, data url.Values,
 	return w.Body.String()
 }
 
+func TestSnippetBlur(t *testing.T) {
+	db, err := openDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	handler := newApp(db).routes()
+	request := func(path string, data url.Values, status int) string {
+		t.Helper()
+		return doRequest(t, handler, path, data, status)
+	}
+	const checkbox = `name="blurred" value="1"`
+	if page := request("/new", nil, 200); !strings.Contains(page, checkbox) || strings.Contains(page, checkbox+" checked") {
+		t.Fatal("expected an unchecked blur option on a new snippet")
+	}
+
+	const body = "recording sample\n"
+	data := url.Values{"language": {"Text"}, "body": {body}, "blurred": {"1"}}
+	request("/new", data, 303)
+	data.Del("blurred")
+	request("/new", data, 303)
+	if page := request("/", nil, 200); strings.Count(page, `class="snippet-code" inert`) != 1 {
+		t.Error("expected only the opted-in library preview to be blurred")
+	}
+	if page := request("/s/1", nil, 200); !strings.Contains(page, `class="code snippet-code" inert`) || !strings.Contains(page, "Reveal snippet") {
+		t.Error("expected the snippet page to start blurred with a reveal control")
+	}
+	if page := request("/s/1/edit", nil, 200); !strings.Contains(page, checkbox+" checked") {
+		t.Error("expected the saved option to be checked in the editor")
+	}
+	if request("/s/1/raw", nil, 200) != body {
+		t.Error("blur changed raw snippet text")
+	}
+
+	request("/s/1/edit", data, 303)
+	if page := request("/s/1", nil, 200); strings.Contains(page, `class="code snippet-code" inert`) || strings.Contains(page, "Reveal snippet") {
+		t.Error("expected the snippet page to show the content after opting out")
+	}
+	if page := request("/", nil, 200); strings.Contains(page, `class="snippet-code" inert`) {
+		t.Error("expected the preview to show the content after opting out")
+	}
+}
+
 func TestTags(t *testing.T) {
 	db, err := openDB(":memory:")
 	if err != nil {

@@ -251,7 +251,7 @@ func (a app) save(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Use a single line of tags up to 512 characters.", 400)
 		return
 	}
-	s := snippet{ID: snippetID(r), Title: title, Language: lang, Body: body}
+	s := snippet{ID: snippetID(r), Title: title, Language: lang, Body: body, Blurred: r.PostForm.Get("blurred") == "1"}
 	if r.PathValue("id") != "" && s.ID == 0 {
 		http.Error(w, "Snippet not found", http.StatusNotFound)
 		return
@@ -271,9 +271,9 @@ func (a app) saveSnippet(ctx context.Context, s snippet, tags []string) (int64, 
 	queries := a.queries.WithTx(tx)
 	var id int64
 	if s.ID == 0 {
-		id, err = queries.CreateSnippet(ctx, store.CreateSnippetParams{Title: s.Title, Language: s.Language, Body: s.Body})
+		id, err = queries.CreateSnippet(ctx, store.CreateSnippetParams{Title: s.Title, Language: s.Language, Body: s.Body, Blurred: s.Blurred})
 	} else {
-		id, err = queries.UpdateSnippet(ctx, store.UpdateSnippetParams{ID: s.ID, Title: s.Title, Language: s.Language, Body: s.Body})
+		id, err = queries.UpdateSnippet(ctx, store.UpdateSnippetParams{ID: s.ID, Title: s.Title, Language: s.Language, Body: s.Body, Blurred: s.Blurred})
 	}
 	if err != nil {
 		return 0, err

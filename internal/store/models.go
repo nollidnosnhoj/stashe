@@ -11,6 +11,7 @@ type Snippet struct {
 	Body     string
 	Updated  string
 	Star     int64
+	Blurred  bool
 }
 
 type SnippetList struct {
@@ -20,6 +21,7 @@ type SnippetList struct {
 	Body     string
 	Updated  string
 	Star     int64
+	Blurred  bool
 }
 
 type SnippetTag struct {
