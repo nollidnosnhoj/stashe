@@ -127,14 +127,17 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 		}
 		<div class="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
 			for _,s:=range list[:min(len(list),12)] {
+				{{ placeholderID := "hidden-preview-" + strconv.FormatInt(s.ID, 10) }}
 				<article class="panel min-w-0 hover:border-zinc-500">
 					<div class="flex items-center justify-between gap-2 p-4">
 						<a href={ s.path() } class="font-semibold truncate hover:text-amber-300">{ s.Title }</a>
 						@favorite(s)
 					</div>
-					<a href={ s.path() } class="block preview" aria-label={ "Open " + s.Title }>
-						if s.Blurred {
-							<div class="snippet-placeholder" aria-hidden="true"></div>
+					<a href={ s.path() } class="block preview" aria-label={ "Open " + s.Title } if s.Hidden {
+						aria-describedby={ placeholderID }
+					}>
+						if s.Hidden {
+							<div id={ placeholderID } class="snippet-placeholder grid place-items-center text-sm font-medium text-zinc-400">Hidden</div>
 						} else {
 							@templ.Raw(s.highlight())
 						}
@@ -169,14 +172,14 @@ templ detail(s snippet) {
 				<button class="btn text-rose-300!">Delete</button>
 			</form>
 		</div>
-		<section class="panel" if s.Blurred {
+		<section class="panel" if s.Hidden {
 			x-data="snippetViewer"
 			data-content-url={ s.path() + "/content" }
 			x-on:pagehide.window="reset()"
 		}>
 			<div class="flex flex-wrap items-center gap-4 p-4 text-sm text-zinc-400">
 				<span class="badge">{ s.Language }</span>{ s.Updated }
-				if s.Blurred {
+				if s.Hidden {
 					<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="true" x-ref="hideButton" hidden x-bind:hidden="!revealed" x-on:click="hide()">Hide snippet</button>
 				}
 				<div class="ml-auto flex flex-wrap items-center gap-4">
@@ -193,7 +196,7 @@ templ detail(s snippet) {
 				</div>
 			</div>
 			@tagLinks(s, nil)
-			if s.Blurred {
+			if s.Hidden {
 				<div class="snippet-placeholder grid place-items-center" x-bind:hidden="revealed">
 					<div class="grid justify-items-center gap-2">
 						<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="false" x-ref="revealButton" x-on:click="reveal()" x-bind:aria-busy="(request !== null).toString()" x-text="request ? 'Revealing…' : 'Reveal snippet'">Reveal snippet</button>
@@ -276,7 +279,7 @@ templ editor(s snippet, tags []string) {
 				</div>
 			</div>
 			<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
-				<input type="checkbox" name="blurred" value="1" checked?={ s.Blurred } class="size-4 accent-amber-400"/>
+				<input type="checkbox" name="hidden" value="1" checked?={ s.Hidden } class="size-4 accent-amber-400"/>
 				Hide snippet content in the library and viewer
 			</label>
 			<div class="flex justify-end gap-3">

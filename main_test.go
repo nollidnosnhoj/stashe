@@ -130,19 +130,19 @@ func TestHiddenSnippet(t *testing.T) {
 		t.Helper()
 		return doRequest(t, handler, path, data, status)
 	}
-	const checkbox = `name="blurred" value="1"`
+	const checkbox = `name="hidden" value="1"`
 	if page := request("/new", nil, 200); !strings.Contains(page, checkbox) || strings.Contains(page, checkbox+" checked") {
 		t.Fatal("expected an unchecked hide option on a new snippet")
 	}
 
 	const body = "private sample <script>alert(1)</script>\n"
-	data := url.Values{"language": {"Text"}, "body": {body}, "blurred": {"1"}}
+	data := url.Values{"language": {"Text"}, "body": {body}, "hidden": {"1"}}
 	request("/new", data, 303)
-	data.Del("blurred")
+	data.Del("hidden")
 	data.Set("body", "public sample\n")
 	request("/new", data, 303)
-	if page := request("/", nil, 200); strings.Count(page, `class="snippet-placeholder"`) != 1 || strings.Contains(page, "private sample") || !strings.Contains(page, "public sample") {
-		t.Error("expected the library to omit the hidden body and show the public body")
+	if page := request("/", nil, 200); strings.Count(page, `>Hidden</div>`) != 1 || !strings.Contains(page, `aria-describedby="hidden-preview-1"`) || strings.Contains(page, "private sample") || !strings.Contains(page, "public sample") {
+		t.Error("expected the library to label the hidden preview and show the public body")
 	}
 	if page := request("/s/1", nil, 200); !strings.Contains(page, "Reveal snippet") || strings.Contains(page, "private sample") || strings.Contains(page, "<pre>") {
 		t.Error("expected the snippet page to offer reveal without returning the body")

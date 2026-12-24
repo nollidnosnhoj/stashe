@@ -48,7 +48,7 @@ func TestAdoptExistingDatabase(t *testing.T) {
 		if err != nil || applied != 1 {
 			t.Fatalf("expected one initial migration, got %d (error %v)", applied, err)
 		}
-		if s.Title != "Snippet: 42" || s.Language != "Bash" || s.Body != "echo hello" || s.Star != 1 || s.Blurred {
+		if s.Title != "Snippet: 42" || s.Language != "Bash" || s.Body != "echo hello" || s.Star != 1 || s.Hidden {
 			t.Fatalf("legacy snippet changed: %+v", s)
 		}
 	}
