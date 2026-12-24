@@ -119,7 +119,7 @@ func doRequest(t *testing.T, handler http.Handler, path string, data url.Values,
 	return w.Body.String()
 }
 
-func TestSnippetBlur(t *testing.T) {
+func TestHiddenSnippet(t *testing.T) {
 	db, err := openDB(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -132,32 +132,38 @@ func TestSnippetBlur(t *testing.T) {
 	}
 	const checkbox = `name="blurred" value="1"`
 	if page := request("/new", nil, 200); !strings.Contains(page, checkbox) || strings.Contains(page, checkbox+" checked") {
-		t.Fatal("expected an unchecked blur option on a new snippet")
+		t.Fatal("expected an unchecked hide option on a new snippet")
 	}
 
-	const body = "recording sample\n"
+	const body = "private sample <script>alert(1)</script>\n"
 	data := url.Values{"language": {"Text"}, "body": {body}, "blurred": {"1"}}
 	request("/new", data, 303)
 	data.Del("blurred")
+	data.Set("body", "public sample\n")
 	request("/new", data, 303)
-	if page := request("/", nil, 200); strings.Count(page, `class="snippet-code" inert`) != 1 {
-		t.Error("expected only the opted-in library preview to be blurred")
+	if page := request("/", nil, 200); strings.Count(page, `class="snippet-placeholder"`) != 1 || strings.Contains(page, "private sample") || !strings.Contains(page, "public sample") {
+		t.Error("expected the library to omit the hidden body and show the public body")
 	}
-	if page := request("/s/1", nil, 200); !strings.Contains(page, `class="code snippet-code" inert`) || !strings.Contains(page, "Reveal snippet") {
-		t.Error("expected the snippet page to start blurred with a reveal control")
+	if page := request("/s/1", nil, 200); !strings.Contains(page, "Reveal snippet") || strings.Contains(page, "private sample") || strings.Contains(page, "<pre>") {
+		t.Error("expected the snippet page to offer reveal without returning the body")
 	}
+	if fragment := request("/s/1/content", nil, 200); !strings.Contains(fragment, "private sample &lt;script&gt;alert(1)&lt;/script&gt;") || strings.Contains(fragment, "<script>") {
+		t.Error("expected an escaped code fragment when revealing the snippet")
+	}
+	request("/s/99/content", nil, 404)
 	if page := request("/s/1/edit", nil, 200); !strings.Contains(page, checkbox+" checked") {
 		t.Error("expected the saved option to be checked in the editor")
 	}
 	if request("/s/1/raw", nil, 200) != body {
-		t.Error("blur changed raw snippet text")
+		t.Error("the raw route changed the snippet text")
 	}
 
+	data.Set("body", body)
 	request("/s/1/edit", data, 303)
-	if page := request("/s/1", nil, 200); strings.Contains(page, `class="code snippet-code" inert`) || strings.Contains(page, "Reveal snippet") {
+	if page := request("/s/1", nil, 200); !strings.Contains(page, "private sample") || strings.Contains(page, "Reveal snippet") {
 		t.Error("expected the snippet page to show the content after opting out")
 	}
-	if page := request("/", nil, 200); strings.Contains(page, `class="snippet-code" inert`) {
+	if page := request("/", nil, 200); !strings.Contains(page, "private sample") || strings.Contains(page, "snippet-placeholder") {
 		t.Error("expected the preview to show the content after opting out")
 	}
 }

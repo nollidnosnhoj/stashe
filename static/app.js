@@ -158,6 +158,45 @@ document.addEventListener('alpine:init', () => {
     }
   }))
 
+  Alpine.data('snippetViewer', () => ({
+    content: '',
+    request: null,
+    failed: false,
+    get revealed() {
+      return this.content !== ''
+    },
+    async reveal() {
+      if (this.request) return
+      const request = new AbortController()
+      this.request = request
+      this.failed = false
+      try {
+        const response = await fetch(this.$root.dataset.contentUrl, { signal: request.signal })
+        if (!response.ok) throw Error()
+        const content = await response.text()
+        if (this.request !== request) return
+        this.content = content
+        this.$nextTick(() => {
+          if (this.revealed) this.$refs.hideButton.focus()
+        })
+      } catch {
+        if (this.request === request) this.failed = true
+      } finally {
+        if (this.request === request) this.request = null
+      }
+    },
+    hide() {
+      this.reset()
+      this.$nextTick(() => this.$refs.revealButton.focus())
+    },
+    reset() {
+      this.request?.abort()
+      this.request = null
+      this.content = ''
+      this.failed = false
+    }
+  }))
+
   Alpine.data('clipboard', () => ({
     label: 'Copy',
     async copy() {

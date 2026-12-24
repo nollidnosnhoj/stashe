@@ -133,7 +133,11 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 						@favorite(s)
 					</div>
 					<a href={ s.path() } class="block preview" aria-label={ "Open " + s.Title }>
-						<div class="snippet-code" inert?={ s.Blurred }>@templ.Raw(s.highlight())</div>
+						if s.Blurred {
+							<div class="snippet-placeholder" aria-hidden="true"></div>
+						} else {
+							@templ.Raw(s.highlight())
+						}
 					</a>
 					<footer class="flex items-center gap-3 px-4 py-3 text-xs text-zinc-400">
 						<span class="badge">{ s.Language }</span>{ s.Updated }
@@ -166,13 +170,14 @@ templ detail(s snippet) {
 			</form>
 		</div>
 		<section class="panel" if s.Blurred {
-			x-data="{ revealed: false }"
-			x-on:pagehide.window="revealed = false"
+			x-data="snippetViewer"
+			data-content-url={ s.path() + "/content" }
+			x-on:pagehide.window="reset()"
 		}>
 			<div class="flex flex-wrap items-center gap-4 p-4 text-sm text-zinc-400">
 				<span class="badge">{ s.Language }</span>{ s.Updated }
 				if s.Blurred {
-					<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="true" x-ref="blurButton" x-show="revealed" style="display:none" x-on:click="revealed = false; $nextTick(() => $refs.revealButton.focus())">Blur snippet</button>
+					<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="true" x-ref="hideButton" hidden x-bind:hidden="!revealed" x-on:click="hide()">Hide snippet</button>
 				}
 				<div class="ml-auto flex flex-wrap items-center gap-4">
 					<label class="flex items-center gap-2 cursor-pointer hover:text-amber-300">
@@ -188,14 +193,17 @@ templ detail(s snippet) {
 				</div>
 			</div>
 			@tagLinks(s, nil)
-			<div class="relative">
-				<div id="snippet-content" class="code snippet-code" inert?={ s.Blurred } if s.Blurred {
-					x-bind:inert="!revealed"
-				}>@templ.Raw(s.highlight())</div>
-				if s.Blurred {
-					<button type="button" class="btn absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="false" x-ref="revealButton" x-show="!revealed" x-on:click="revealed = true; $nextTick(() => $refs.blurButton.focus())">Reveal snippet</button>
-				}
-			</div>
+			if s.Blurred {
+				<div class="snippet-placeholder grid place-items-center" x-bind:hidden="revealed">
+					<div class="grid justify-items-center gap-2">
+						<button type="button" class="btn px-3! py-1.5!" aria-controls="snippet-content" aria-expanded="false" x-ref="revealButton" x-on:click="reveal()" x-bind:aria-busy="(request !== null).toString()" x-text="request ? 'Revealing…' : 'Reveal snippet'">Reveal snippet</button>
+						<p class="text-sm text-rose-300" role="alert" hidden x-bind:hidden="!failed">Could not reveal the snippet. Try again.</p>
+					</div>
+				</div>
+				<div id="snippet-content" class="code" hidden x-bind:hidden="!revealed" x-html="content"></div>
+			} else {
+				<div id="snippet-content" class="code">@templ.Raw(s.highlight())</div>
+			}
 		</section>
 	}
 }
@@ -269,7 +277,7 @@ templ editor(s snippet, tags []string) {
 			</div>
 			<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
 				<input type="checkbox" name="blurred" value="1" checked?={ s.Blurred } class="size-4 accent-amber-400"/>
-				Blur snippet in the library and viewer
+				Hide snippet content in the library and viewer
 			</label>
 			<div class="flex justify-end gap-3">
 				if s.ID==0 {

@@ -140,6 +140,7 @@ func (a app) routes() http.Handler {
 	m.HandleFunc("POST /new", a.save)
 	m.HandleFunc("GET /s/{id}", a.show)
 	m.HandleFunc("GET /s/{id}/edit", a.show)
+	m.HandleFunc("GET /s/{id}/content", a.show)
 	m.HandleFunc("GET /s/{id}/raw", a.show)
 	m.HandleFunc("POST /s/{id}/edit", a.save)
 	m.HandleFunc("POST /s/{id}/star", a.change)
@@ -228,6 +229,8 @@ func (a app) show(w http.ResponseWriter, r *http.Request) {
 	case "GET /s/{id}/raw":
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprint(w, s.Body)
+	case "GET /s/{id}/content":
+		render(w, r, templ.Raw(s.highlight()))
 	case "GET /s/{id}/edit":
 		a.renderEditor(w, r, s)
 	default:
