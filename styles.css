@@ -1,0 +1,64 @@
+@import "tailwindcss" source(none);
+@source "./view.templ";
+
+@layer base {
+  body { color-scheme:dark; background:#101114; color:#f4f4f5; font-family:system-ui,sans-serif; }
+  header { background:#15161a }
+  h1 { @apply text-3xl font-semibold tracking-tight }
+  h2 { @apply text-xl font-semibold tracking-tight }
+  input:not([type=checkbox]),select,textarea { @apply rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm min-w-0; }
+  input,textarea { width:100% }
+  textarea { @apply font-mono leading-6; tab-size:4 }
+  button,select {cursor:pointer}
+  :focus-visible,label:has(input[type=checkbox]:focus-visible) {outline:2px solid #ffb454;outline-offset:3px}
+}
+.wrap { @apply mx-auto max-w-7xl px-5 sm:px-10 }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-3 text-sm font-medium hover:bg-zinc-700 cursor-pointer transition-colors }
+.primary { @apply bg-[#ffb454] border-transparent text-zinc-950 hover:bg-amber-300 font-semibold }
+.link { @apply text-amber-300 hover:underline text-sm }
+.panel { @apply rounded-xl overflow-hidden border border-zinc-800 bg-[#191a1f] }
+.tool { @apply text-zinc-400 hover:text-amber-300 p-1 text-sm }
+.tool[aria-pressed=true] svg {color:#ffb454; fill:currentColor}
+.badge { @apply rounded-md bg-amber-400/10 text-amber-300 px-2 py-1 text-xs font-medium }
+pre {background:#101115!important; padding:1.25rem; font:14px/1.7 ui-monospace,monospace; overflow:auto;tab-size:4}
+.preview pre,
+.panel:has(#wrap-lines:checked) .code pre {white-space:pre-wrap; overflow-wrap:anywhere}
+.preview pre {height:164px;overflow:hidden;font-size:13px}
+.art {width:120px;height:90px;margin:0 auto 32px;position:relative;transform:rotate(-5deg);box-shadow:0 0 80px #ffb45420}
+.art:before,.art div {position:absolute;inset:0;border:1px solid #80603b;border-radius:12px;background:#32291e}
+.art:before {content:"";transform:rotate(16deg) translate(7px,-7px)}
+.art div {background:#23252b;padding:10px 16px;text-align:left;color:#ffb454;font:22px monospace}
+.art i {display:block;margin-top:7px;height:4px;border-radius:5px;background:#727580}
+.art i:nth-child(3){width:70%;background:#b58b59}
+.art i:last-child{width:45%}
+
+/* The textarea owns input, selection and resizing. Keep both layers aligned. */
+.editor { position:relative; min-width:0; background:#18181b; border-radius:.5rem }
+.editor textarea, .syntax {
+  display:block; margin:0; padding:.75rem 1rem; border:1px solid #3f3f46;
+  border-radius:.5rem; font:14px/1.5rem ui-monospace,monospace;
+  font-variant-ligatures:none; tab-size:4; white-space:pre-wrap;
+  overflow-wrap:break-word; scrollbar-gutter:stable;
+}
+.syntax { position:absolute; inset:0; overflow:hidden; pointer-events:none; color:#f8f8f2 }
+.syntax[hidden] { display:none }
+.editor textarea { position:relative; resize:vertical; background:transparent }
+.syntax:not([hidden]) + textarea { color:transparent; caret-color:#fff }
+.editor textarea::selection { background:#64748b80 }
+.syntax .token:is(.comment,.prolog,.doctype) { color:#98a4ca }
+.syntax .token:is(.keyword,.operator,.atrule,.tag,.important) { color:#ff79c6 }
+.syntax .token:is(.string,.char,.attr-value,.regex) { color:#f1fa8c }
+.syntax .token:is(.number,.boolean,.constant,.symbol) { color:#bd93f9 }
+.syntax .token:is(.variable,.class-name,.builtin,.property,.attr-name) { color:#8be9fd }
+.syntax .token:is(.function,.selector,.inserted) { color:#50fa7b }
+@media (forced-colors:active) {
+  .syntax { display:none }
+  .syntax:not([hidden]) + textarea { color:CanvasText }
+}
+
+.tag-field {
+  @apply flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2;
+  cursor:text;
+}
+.tag-field:has(input:focus-visible) { outline:2px solid #ffb454; outline-offset:3px }
+.tag-field input { flex:1 1 9rem; width:auto; background:transparent; border:0; outline:0; padding:.25rem }

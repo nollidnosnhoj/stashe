@@ -1,0 +1,26 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+mise.local.toml
+
+# SQLite databases, backups and journal files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Dependencies and build outputs
+node_modules/
+/stashe
+/stashe.exe
+*.test
+coverage.out
+/.air/
+
+# Docker bind mount
+/data/*
+!/data/.gitkeep
+/stashe-backup-*/

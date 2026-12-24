@@ -1,0 +1,13 @@
+*
+!*.go
+!go.mod
+!go.sum
+!*.templ
+!package*.json
+!styles.css
+*_templ.go
+!static/app.js
+!sqlc.yaml
+!db/*.sql
+!build-editor.mjs
+!db/migrations/*.sql

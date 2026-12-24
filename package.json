@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i styles.css -o static/app.css --minify && cp node_modules/alpinejs/dist/cdn.min.js static/alpine.js && node build-editor.mjs"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "alpinejs": "3.17.6",
+    "prismjs": "1.30.0",
+    "tailwindcss": "4.3.5"
+  }
+}

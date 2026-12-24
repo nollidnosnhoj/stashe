@@ -1,0 +1,43 @@
+[tools]
+go = "1.27.5"
+node = "24"
+sqlc = "1.31.1"
+air = "1.68.0"
+"aqua:pressly/goose" = "3.30.2"
+
+[tasks.deps]
+sources = ["package*.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci"
+
+[tasks.assets]
+depends = ["deps"]
+sources = ["view.templ", "styles.css", "build-editor.mjs", "package*.json", "go.mod"]
+outputs = ["view_templ.go", "static/app.css", "static/alpine.js", "static/prism.js"]
+run = """
+npm run build
+go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate
+"""
+
+[tasks.dev]
+env = { STASHE_DEV_RELOAD = "1" }
+description = "Run Stashe with Air live reload"
+run = "air -c .air.toml"
+
+[tasks.build]
+depends = ["assets", "sqlc"]
+run = "CGO_ENABLED=0 go build -o stashe ."
+
+[tasks.test]
+depends = ["assets", "sqlc"]
+run = "go test ./..."
+
+[tasks.sqlc]
+description = "Generate typed SQLite queries"
+sources = ["sqlc.yaml", "db/queries.sql", "db/migrations/*.sql"]
+outputs = ["internal/store/db.go", "internal/store/models.go", "internal/store/queries.sql.go"]
+run = "sqlc generate"
+
+[tasks.goose]
+description = "Run Goose against the local SQLite database"
+run = 'goose -dir db/migrations sqlite3 "${DB_PATH:-stashe.db}"'
