@@ -19,6 +19,12 @@ ORDER BY
     id DESC
 LIMIT 13 OFFSET sqlc.arg(skip);
 
+-- name: ListRecentSnippets :many
+SELECT id, title, language, CAST(date(updated) AS TEXT) AS updated, hidden
+FROM snippet_list
+ORDER BY snippet_list.updated DESC, id DESC
+LIMIT 8;
+
 -- name: GetSnippet :one
 SELECT id, title, language, body, CAST(date(updated) AS TEXT) AS updated, star, hidden,
        CAST(coalesce((SELECT group_concat(tag, ',') FROM snippet_tags

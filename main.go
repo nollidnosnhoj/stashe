@@ -32,12 +32,16 @@ var assets embed.FS
 
 var languages = []string{"Text", "Bash", "C", "C++", "CSS", "Dockerfile", "Go", "HTML", "INI", "Java", "JavaScript", "JSON", "Lua", "Markdown", "Nginx", "PowerShell", "Python", "Ruby", "Rust", "SQL", "Terraform", "TOML", "TypeScript", "XML", "YAML"}
 
+const libraryPath = "/snippets"
+
 //go:embed db/migrations/*.sql
 var migrations embed.FS
 
 type snippet store.GetSnippetRow
 
-func (s snippet) path() string { return fmt.Sprintf("/s/%d", s.ID) }
+func snippetPath(id int64) string { return fmt.Sprintf("/s/%d", id) }
+
+func (s snippet) path() string { return snippetPath(s.ID) }
 
 func (s snippet) highlight() string {
 	if s.Language != "Text" && len(s.Body) <= 100000 {
@@ -135,9 +139,11 @@ func (a app) routes() http.Handler {
 		registerReload(m)
 	}
 	m.Handle("GET /static/", http.FileServerFS(assets))
-	m.HandleFunc("GET /{$}", a.index)
-	m.HandleFunc("GET /new", func(w http.ResponseWriter, r *http.Request) { a.renderEditor(w, r, snippet{Language: "Text"}) })
+	m.HandleFunc("GET /{$}", a.home)
+	m.HandleFunc("POST /{$}", a.save)
+	m.HandleFunc("GET /new", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/", http.StatusMovedPermanently) })
 	m.HandleFunc("POST /new", a.save)
+	m.HandleFunc("GET "+libraryPath, a.listSnippets)
 	m.HandleFunc("GET /s/{id}", a.show)
 	m.HandleFunc("GET /s/{id}/edit", a.show)
 	m.HandleFunc("GET /s/{id}/content", a.show)
@@ -174,7 +180,18 @@ func render(w http.ResponseWriter, r *http.Request, c templ.Component) {
 	}
 }
 
-func (a app) index(w http.ResponseWriter, r *http.Request) {
+func (a app) home(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	for _, key := range []string{"q", "lang", "tag", "star", "sort", "page"} {
+		if q.Has(key) {
+			http.Redirect(w, r, libraryPath+"?"+r.URL.RawQuery, http.StatusMovedPermanently)
+			return
+		}
+	}
+	a.renderEditor(w, r, snippet{Language: "Text"})
+}
+
+func (a app) listSnippets(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	page, _ := strconv.Atoi(q.Get("page"))
 	if page < 1 || page > 1000000 {
@@ -214,9 +231,17 @@ func (a app) index(w http.ResponseWriter, r *http.Request) {
 
 func (a app) renderEditor(w http.ResponseWriter, r *http.Request, s snippet) {
 	tags, err := a.queries.ListTags(r.Context())
-	if !failed(w, err) {
-		render(w, r, editor(s, tags))
+	if failed(w, err) {
+		return
 	}
+	var recent []store.ListRecentSnippetsRow
+	if s.ID == 0 {
+		recent, err = a.queries.ListRecentSnippets(r.Context())
+		if failed(w, err) {
+			return
+		}
+	}
+	render(w, r, editor(s, tags, recent))
 }
 
 func (a app) show(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +286,7 @@ func (a app) save(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := a.saveSnippet(r.Context(), s, parseTags(tagInput))
 	if !failed(w, err) {
-		http.Redirect(w, r, fmt.Sprintf("/s/%d", id), 303)
+		http.Redirect(w, r, snippetPath(id), 303)
 	}
 }
 
@@ -296,11 +321,11 @@ func (a app) saveSnippet(ctx context.Context, s snippet, tags []string) (int64, 
 
 func (a app) change(w http.ResponseWriter, r *http.Request) {
 	query := a.queries.DeleteSnippet
-	dest := "/"
+	dest := libraryPath
 	if r.Pattern == "POST /s/{id}/star" {
 		query = a.queries.ToggleFavorite
-		if u, err := url.Parse(r.Referer()); err == nil && u.Host == r.Host && (u.Path == "/" || u.Path == "/s/"+r.PathValue("id")) {
-			dest = u.Path + "?" + u.RawQuery
+		if u, err := url.Parse(r.Referer()); err == nil && u.Host == r.Host && (u.Path == libraryPath || u.Path == "/s/"+r.PathValue("id")) {
+			dest = u.RequestURI()
 		}
 	}
 	if _, err := query(r.Context(), snippetID(r)); !failed(w, err) {
