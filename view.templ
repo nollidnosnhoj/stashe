@@ -206,10 +206,20 @@ templ detail(s snippet) {
 		<div class="flex flex-wrap gap-4 items-center mt-6 mb-4">
 			<h1 class="mr-auto wrap-anywhere">{ s.Title }</h1>
 			@favorite(s)
-			<button type="button" class="btn" x-data="clipboard('Copy link')" x-on:click="copy" data-link={ s.path() }>
-				@icon("M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 0 1 0 10h-2M8 12h8")
-				<span aria-live="polite" x-text="label">Copy link</span>
-			</button>
+			<div x-data="clipboard('Copy link')" data-link={ s.path() }>
+				<button type="button" class="btn size-11 p-0!" aria-label="Copy link" title="Copy link" x-bind:title="label" x-on:click="copy">
+					<span x-bind:hidden="label !== 'Copy link'">
+						@icon("M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 0 1 0 10h-2M8 12h8")
+					</span>
+					<span hidden x-bind:hidden="label !== 'Copied!'">
+						@icon("M5 12l4 4L19 6")
+					</span>
+					<span hidden x-bind:hidden="label !== 'Copy failed'" class="text-rose-300">
+						@icon("M6 6l12 12M18 6L6 18")
+					</span>
+				</button>
+				<span class="sr-only" role="status" x-text="label === 'Copy link' ? '' : label"></span>
+			</div>
 			<a class="btn size-11 p-0!" href={ s.path() + "/edit" } aria-label="Edit snippet" title="Edit snippet">
 				@icon("M4 20l1-5L16.5 3.5a2.8 2.8 0 0 1 4 4L9 19l-5 1ZM14.5 5.5l4 4")
 			</a>

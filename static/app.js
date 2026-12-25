@@ -201,7 +201,7 @@ document.addEventListener('alpine:init', () => {
     label: initialLabel,
     async copy() {
       try {
-        const { link, url } = this.$el.dataset
+        const { link, url } = this.$root.dataset
         let text
         if (link) {
           text = new URL(link, window.location.origin).href
