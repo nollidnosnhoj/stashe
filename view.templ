@@ -3,17 +3,18 @@ package main
 import "net/url"
 import "strconv"
 import "strings"
+import "stashe/internal/store"
 
 func pageLink(q url.Values, n int) string {
 	q.Set("page", strconv.Itoa(n))
-	return "/?" + q.Encode()
+	return libraryPath + "?" + q.Encode()
 }
 
 templ icon(path string) {
 	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ path }></path></svg>
 }
 
-templ layout(title string) {
+templ layout(title string, editorPage bool) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -34,7 +35,13 @@ templ layout(title string) {
 						<svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#ffb454" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10 16 3 30 10 16 17Z" fill="#ffb454"></path><path d="m2 16 14 7 14-7M2 22l14 7 14-7"></path></svg>
 						Stashe
 					</a>
-					<a class="btn primary" href="/new">@icon("M12 5v14M5 12h14") New snippet</a>
+					if editorPage {
+						<a class="btn size-11 p-0!" href={ libraryPath } aria-label="Snippet library" title="Snippet library">
+							@icon("M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01")
+						</a>
+					} else {
+						<a class="btn primary" href="/">@icon("M12 5v14M5 12h14") New snippet</a>
+					}
 				</div>
 			</header>
 			<main class="wrap py-10">
@@ -72,7 +79,7 @@ func tagLink(q url.Values, tag string) string {
 			filters.Set(key, value)
 		}
 	}
-	return "/?" + filters.Encode()
+	return libraryPath + "?" + filters.Encode()
 }
 
 templ tagLinks(s snippet, q url.Values) {
@@ -110,9 +117,9 @@ templ sampleCode() {
 }
 
 templ library(list []snippet, tags []string, q url.Values, page int) {
-	@layout("Snippets") {
+	@layout("Snippets", false) {
 		<h1>Snippets</h1>
-		<form class="flex flex-wrap gap-3 my-6" x-data>
+		<form action={ libraryPath } class="flex flex-wrap gap-3 my-6" x-data>
 			<label class="relative flex items-center grow basis-full md:basis-60">
 				<span class="absolute left-4 text-zinc-400">@icon("M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0")</span>
 				<input class="pl-12!" type="search" name="q" value={ q.Get("q") } placeholder="Search titles and code…" aria-label="Search snippets"/>
@@ -140,12 +147,12 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 		if len(list)==0 {
 			<section class="panel text-center py-20">
 				if q.Get("tag")+q.Get("lang")+q.Get("q")+q.Get("star")!=""||page>1 {
-					<h2>No matching snippets</h2><a class="link" href="/">Clear filters</a>
+					<h2>No matching snippets</h2><a class="link" href={ libraryPath }>Clear filters</a>
 				} else {
 					<div class="art" aria-hidden="true"><div><b>&lt;/&gt;</b><i></i><i></i><i></i></div></div>
 					<h2>Your library is empty</h2>
 					<p class="mt-2 mb-6 text-zinc-400">Keep commands, configs, and notes handy across your devices.</p>
-					<a class="btn primary" href="/new">@icon("M12 5v14M5 12h14") Create your first snippet</a>
+					<a class="btn primary" href="/">@icon("M12 5v14M5 12h14") Create your first snippet</a>
 				}
 			</section>
 		}
@@ -157,9 +164,14 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 						<a href={ s.path() } class="font-semibold truncate hover:text-amber-300">{ s.Title }</a>
 						@favorite(s)
 					</div>
-					<a href={ s.path() } class="block preview" aria-label={ "Open " + s.Title } if s.Hidden {
-						aria-describedby={ placeholderID }
-					}>
+					<a
+						href={ s.path() }
+						class="block preview"
+						aria-label={ "Open " + s.Title }
+						if s.Hidden {
+							aria-describedby={ placeholderID }
+						}
+					>
 						if s.Hidden {
 							<div class="snippet-placeholder grid place-items-center">
 								@sampleCode()
@@ -189,8 +201,8 @@ templ library(list []snippet, tags []string, q url.Values, page int) {
 }
 
 templ detail(s snippet) {
-	@layout(s.Title) {
-		<a class="link" href="/">← All snippets</a>
+	@layout(s.Title, false) {
+		<a class="link" href={ libraryPath }>← All snippets</a>
 		<div class="flex flex-wrap gap-4 items-center mt-6 mb-4">
 			<h1 class="mr-auto wrap-anywhere">{ s.Title }</h1>
 			@favorite(s)
@@ -199,11 +211,14 @@ templ detail(s snippet) {
 				<button class="btn text-rose-300!">Delete</button>
 			</form>
 		</div>
-		<section class="panel" if s.Hidden {
-			x-data="snippetViewer"
-			data-content-url={ s.path() + "/content" }
-			x-on:pagehide.window="reset()"
-		}>
+		<section
+			class="panel"
+			if s.Hidden {
+				x-data="snippetViewer"
+				data-content-url={ s.path() + "/content" }
+				x-on:pagehide.window="reset()"
+			}
+		>
 			<div class="flex flex-wrap items-center gap-4 p-4 text-sm text-zinc-400">
 				<span class="badge">{ s.Language }</span>{ s.Updated }
 				if s.Hidden {
@@ -239,85 +254,117 @@ templ detail(s snippet) {
 	}
 }
 
-templ editor(s snippet, tags []string) {
-	@layout("Editor") {
-		<script src="/static/prism.js" data-manual></script>
-		<form method="post" class="max-w-4xl mx-auto space-y-6" x-data="snippetEditor" x-init="$nextTick(() => restoreEditor())" x-on:pageshow.window="restoreEditor()">
-			if s.ID==0 {
-				<h1>New snippet</h1>
-			} else {
-				<h1>Edit snippet</h1>
-			}
-			<div class="flex flex-wrap gap-4">
-				<label class="grid gap-2 grow">Title (optional)<input name="title" value={ s.Title } maxlength="120" placeholder="Leave blank to use the snippet ID"/></label>
-				<label class="grid gap-2">Language<select name="language" x-ref="language" x-on:change="paint()">@options(s.Language)</select></label>
-			</div>
-			<div class="relative grid gap-2" x-data="tagPicker" data-tags={ strings.Join(tags, ",") }>
-				<label for="tags">Tags <span class="text-zinc-400 text-sm">(optional · Enter or comma to add)</span></label>
-				<input type="hidden" name="tags" disabled x-ref="serialized"/>
-				<div class="tag-field" x-on:click.self="$refs.field.focus()">
-					<template x-for="tag in selected" x-bind:key="tag">
-						<span class="inline-flex max-w-full items-center gap-1 rounded-md border border-amber-400/20 bg-amber-400/10 pl-2 text-sm text-amber-200">
-							<span class="wrap-anywhere" x-text="tag"></span>
-							<button type="button" class="rounded p-1 hover:bg-amber-400/20" x-bind:aria-label="'Remove tag ' + tag" x-on:mousedown.prevent x-on:click="remove(tag)">
-								@icon("M6 6l12 12M18 6 6 18")
-							</button>
-						</span>
-					</template>
-					<input
-						id="tags"
-						name="tags"
-						value={ s.Tags }
-						maxlength="512"
-						placeholder="Add a tag…"
-						spellcheck="false"
-						autocomplete="off"
-						role="combobox"
-						aria-autocomplete="list"
-						aria-controls="tag-options"
-						x-bind:aria-expanded="matches.length > 0"
-						x-bind:aria-activedescendant="active >= 0 ? 'tag-option-' + active : null"
-						x-ref="field"
-						x-init="setup($el)"
-						x-on:input="update($event)"
-						x-on:focus="suggest()"
-						x-on:click="suggest()"
-						x-on:blur="commit($el.value)"
-						x-on:keydown="navigate($event)"
-					/>
-				</div>
-				<ul id="tag-options" role="listbox" aria-label="Existing tags" x-show="matches.length" style="display:none" class="absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl">
-					<template x-for="(tag, index) in matches" x-bind:key="tag">
-						<li role="option" x-bind:id="'tag-option-' + index" x-bind:aria-selected="index === active" class="cursor-pointer rounded-md px-3 py-2 text-sm wrap-anywhere hover:bg-zinc-800 aria-selected:bg-zinc-700 aria-selected:text-amber-300" x-on:mousedown.prevent x-on:click="choose(tag)" x-text="tag"></li>
-					</template>
-				</ul>
-			</div>
-			<div class="grid gap-2">
-				<div class="flex items-center justify-between gap-2">
-					<label for="body">Content</label>
-					<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
-						<input type="checkbox" class="size-4 accent-amber-400" autocomplete="off" x-ref="lineToggle" x-on:change="toggleNumbers()"/>
-						Line numbers
-					</label>
-				</div>
-				<div class="editor">
-					<div class="line-numbers" hidden x-ref="numbers" aria-hidden="true"></div>
-					<div class="syntax" hidden x-ref="syntax" aria-hidden="true"></div>
-					<textarea id="body" x-ref="body" x-on:input="paint()" x-on:scroll="syncScroll()" name="body" rows="17" required spellcheck="false" placeholder="Paste code or text here…">{ "\n"+s.Body }</textarea>
-				</div>
-			</div>
-			<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
-				<input type="checkbox" name="hidden" value="1" checked?={ s.Hidden } class="size-4 accent-amber-400"/>
-				Hide snippet content in the library and viewer
-			</label>
-			<div class="flex justify-end gap-3">
-				if s.ID==0 {
-					<a class="btn" href="/">Cancel</a>
-				} else {
-					<a class="btn" href={ s.path() }>Cancel</a>
+templ recentSnippets(recent []store.ListRecentSnippetsRow) {
+	<aside class="panel" aria-labelledby="recent-snippets">
+		<h2 id="recent-snippets" class="border-b border-white/10 px-4 py-3 text-base!">Recent snippets</h2>
+		if len(recent)==0 {
+			<p class="px-4 py-3 text-sm text-zinc-400">No snippets yet.</p>
+		} else {
+			<ul class="divide-y divide-white/10">
+				for _,s:=range recent {
+					<li>
+						<a class="block px-4 py-3 hover:bg-white/5 focus-visible:-outline-offset-2" href={ snippetPath(s.ID) }>
+							<span class="block truncate text-sm font-medium text-amber-300">{ s.Title }</span>
+							<span class="mt-1 flex flex-wrap gap-x-2 text-xs text-zinc-400">
+								<span>{ s.Language }</span>
+								<time datetime={ s.Updated }>{ s.Updated }</time>
+								if s.Hidden {
+									<span>Hidden</span>
+								}
+							</span>
+						</a>
+					</li>
 				}
-				<button class="btn primary">Save snippet</button>
+			</ul>
+		}
+	</aside>
+}
+
+templ editor(s snippet, tags []string, recent []store.ListRecentSnippetsRow) {
+	@layout("Editor", true) {
+		<script src="/static/prism.js" data-manual></script>
+		if s.ID==0 {
+			<div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+				@snippetForm(s, tags)
+				@recentSnippets(recent)
 			</div>
-		</form>
+		} else {
+			@snippetForm(s, tags)
+		}
 	}
+}
+
+templ snippetForm(s snippet, tags []string) {
+	<form method="post" class="mx-auto w-full min-w-0 max-w-4xl space-y-6" x-data="snippetEditor" x-init="$nextTick(() => restoreEditor())" x-on:pageshow.window="restoreEditor()">
+		if s.ID==0 {
+			<h1>New snippet</h1>
+		} else {
+			<h1>Edit snippet</h1>
+		}
+		<div class="flex flex-wrap gap-4">
+			<label class="grid gap-2 grow">Title (optional)<input name="title" value={ s.Title } maxlength="120" placeholder="Leave blank to use the snippet ID"/></label>
+			<label class="grid gap-2">Language<select name="language" x-ref="language" x-on:change="paint()">@options(s.Language)</select></label>
+		</div>
+		<div class="relative grid gap-2" x-data="tagPicker" data-tags={ strings.Join(tags, ",") }>
+			<label for="tags">Tags <span class="text-zinc-400 text-sm">(optional · Enter or comma to add)</span></label>
+			<input type="hidden" name="tags" disabled x-ref="serialized"/>
+			<div class="tag-field" x-on:click.self="$refs.field.focus()">
+				<template x-for="tag in selected" x-bind:key="tag">
+					<span class="inline-flex max-w-full items-center gap-1 rounded-md border border-amber-400/20 bg-amber-400/10 pl-2 text-sm text-amber-200">
+						<span class="wrap-anywhere" x-text="tag"></span>
+						<button type="button" class="rounded p-1 hover:bg-amber-400/20" x-bind:aria-label="'Remove tag ' + tag" x-on:mousedown.prevent x-on:click="remove(tag)">
+							@icon("M6 6l12 12M18 6 6 18")
+						</button>
+					</span>
+				</template>
+				<input
+					id="tags"
+					name="tags"
+					value={ s.Tags }
+					maxlength="512"
+					placeholder="Add a tag…"
+					spellcheck="false"
+					autocomplete="off"
+					role="combobox"
+					aria-autocomplete="list"
+					aria-controls="tag-options"
+					x-bind:aria-expanded="matches.length > 0"
+					x-bind:aria-activedescendant="active >= 0 ? 'tag-option-' + active : null"
+					x-ref="field"
+					x-init="setup($el)"
+					x-on:input="update($event)"
+					x-on:focus="suggest()"
+					x-on:click="suggest()"
+					x-on:blur="commit($el.value)"
+					x-on:keydown="navigate($event)"
+				/>
+			</div>
+			<ul id="tag-options" role="listbox" aria-label="Existing tags" x-show="matches.length" style="display:none" class="absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl">
+				<template x-for="(tag, index) in matches" x-bind:key="tag">
+					<li role="option" x-bind:id="'tag-option-' + index" x-bind:aria-selected="index === active" class="cursor-pointer rounded-md px-3 py-2 text-sm wrap-anywhere hover:bg-zinc-800 aria-selected:bg-zinc-700 aria-selected:text-amber-300" x-on:mousedown.prevent x-on:click="choose(tag)" x-text="tag"></li>
+				</template>
+			</ul>
+		</div>
+		<div class="grid gap-2">
+			<div class="flex items-center justify-between gap-2">
+				<label for="body">Content</label>
+				<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
+					<input type="checkbox" class="size-4 accent-amber-400" autocomplete="off" x-ref="lineToggle" x-on:change="toggleNumbers()"/>
+					Line numbers
+				</label>
+			</div>
+			<div class="editor">
+				<div class="line-numbers" hidden x-ref="numbers" aria-hidden="true"></div>
+				<div class="syntax" hidden x-ref="syntax" aria-hidden="true"></div>
+				<textarea id="body" x-ref="body" x-on:input="paint()" x-on:scroll="syncScroll()" name="body" rows="17" required spellcheck="false" placeholder="Paste code or text here…">{ "\n"+s.Body }</textarea>
+			</div>
+		</div>
+		<label class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer hover:text-amber-300">
+			<input type="checkbox" name="hidden" value="1" checked?={ s.Hidden } class="size-4 accent-amber-400"/>
+			Hide snippet content in the library and viewer
+		</label>
+		<div class="flex justify-end">
+			<button class="btn primary">Save snippet</button>
+		</div>
+	</form>
 }

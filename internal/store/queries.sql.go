@@ -100,6 +100,50 @@ func (q *Queries) GetSnippet(ctx context.Context, id int64) (GetSnippetRow, erro
 	return i, err
 }
 
+const listRecentSnippets = `-- name: ListRecentSnippets :many
+SELECT id, title, language, CAST(date(updated) AS TEXT) AS updated, hidden
+FROM snippet_list
+ORDER BY snippet_list.updated DESC, id DESC
+LIMIT 8
+`
+
+type ListRecentSnippetsRow struct {
+	ID       int64
+	Title    string
+	Language string
+	Updated  string
+	Hidden   bool
+}
+
+func (q *Queries) ListRecentSnippets(ctx context.Context) ([]ListRecentSnippetsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listRecentSnippets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRecentSnippetsRow
+	for rows.Next() {
+		var i ListRecentSnippetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Language,
+			&i.Updated,
+			&i.Hidden,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSnippets = `-- name: ListSnippets :many
 SELECT id, title, language, CAST(substr(body, 1, 1200) AS TEXT) AS body,
        CAST(date(updated) AS TEXT) AS updated, star, hidden,
