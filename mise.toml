@@ -32,6 +32,35 @@ run = "CGO_ENABLED=0 go build -o stashe ."
 depends = ["assets", "sqlc"]
 run = "go test ./..."
 
+[tasks.tag]
+description = "Create the next local release tag"
+usage = '''
+arg "[bump]" default="patch" {
+  choices "patch" "minor" "major"
+}
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+commit=$(git rev-parse --verify HEAD)
+git fetch --no-tags --no-write-fetch-head origin 'refs/tags/v*:refs/tags/v*'
+latest=$(git tag --list 'v*' --sort=-version:refname |
+  awk '/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ && !found { print; found = 1 }')
+latest=${latest:-v0.0.0}
+IFS=. read -r major minor patch <<< "${latest#v}"
+
+case "${usage_bump:?}" in
+  patch) patch=$((patch + 1)) ;;
+  minor) minor=$((minor + 1)); patch=0 ;;
+  major) major=$((major + 1)); minor=0; patch=0 ;;
+esac
+
+tag="v$major.$minor.$patch"
+git tag -a -m "Release $tag" "$tag" "$commit"
+printf 'Created %s at %s. To publish, run:\n  git push origin %s\n' "$tag" "${commit:0:12}" "$tag"
+'''
+
 [tasks.sqlc]
 description = "Generate typed SQLite queries"
 sources = ["sqlc.yaml", "db/queries.sql", "db/migrations/*.sql"]

@@ -18,6 +18,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}:${{ github.ref_name }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +50,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and publish image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -59,3 +63,65 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ github.ref_name }}
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build Linux executables
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+        run: |
+          mkdir -p "$RUNNER_TEMP/stashe-release"
+          for arch in amd64 arm64; do
+            GOARCH="$arch" go build -trimpath -o "$RUNNER_TEMP/stashe-release/stashe-linux-$arch" .
+          done
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          published_tags=$(gh api --paginate --slurp 'repos/{owner}/{repo}/releases?per_page=100' |
+            jq -r '[.[][] | select(.published_at and (.draft | not) and (.prerelease | not))]
+                   | sort_by(.published_at) | reverse | .[].tag_name')
+
+          range=HEAD
+          heading='Commits'
+          while IFS= read -r tag; do
+            [[ -n "$tag" && "$tag" != "$GITHUB_REF_NAME" ]] || continue
+            ref="refs/tags/$tag"
+            if git show-ref --verify --quiet "$ref" && git merge-base --is-ancestor "$ref" HEAD; then
+              range="$ref..HEAD"
+              heading="Commits since $tag"
+              break
+            fi
+          done <<< "$published_tags"
+
+          notes="$RUNNER_TEMP/stashe-release/notes.md"
+          {
+            printf 'Pull the Linux AMD64 or ARM64 image with `docker pull %s`.\n\n' "$IMAGE"
+            printf 'Image digest `%s`\n\n' "$DIGEST"
+            printf '## %s\n\n' "$heading"
+            git log --format="- [%h]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/%H) %s" "$range" --
+          } > "$notes"
+
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file "$notes" \
+            "$RUNNER_TEMP/stashe-release/stashe-linux-amd64" \
+            "$RUNNER_TEMP/stashe-release/stashe-linux-arm64"

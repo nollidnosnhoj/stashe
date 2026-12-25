@@ -77,11 +77,12 @@ For schema changes, stop Air before creating a migration, e.g. `mise run goose c
 
 ## Releases
 
-Push a new tag with three numeric components to publish a release. For example, from a commit containing the workflow:
+From the tested commit you want to release, run `mise run tag` to create the next patch tag. Use `mise run tag minor` or `mise run tag major` for larger bumps. The task checks the version tags on `origin`, creates an annotated tag locally, and prints the push command.
+
+Push the tag to GitHub to publish the release. For example:
 
 ```sh
-git tag v1.2.3
 git push origin v1.2.3
 ```
 
-GitHub Actions runs the tests, publishes `ghcr.io/nollidnosnhoj/stashe:v1.2.3` for Linux AMD64 and ARM64, then creates a GitHub release with generated notes and the pull command. The workflow uses the built-in `GITHUB_TOKEN`. Each successful image push also updates `ghcr.io/nollidnosnhoj/stashe:latest` to the same build.
+GitHub Actions runs the tests and publishes `ghcr.io/nollidnosnhoj/stashe:v1.2.3` for Linux AMD64 and ARM64. After the image is published, the workflow creates a GitHub release with both standalone Linux executables, the Docker pull command, and every commit since the previous published stable release. The workflow uses the built-in `GITHUB_TOKEN`. Each successful image push also updates `ghcr.io/nollidnosnhoj/stashe:latest` to the same build.
