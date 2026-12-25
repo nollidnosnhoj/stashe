@@ -43,6 +43,9 @@ func TestLibrary(t *testing.T) {
 		if path == "/s/1" && !strings.Contains(page, "<span style=") {
 			t.Error("missing highlighting")
 		}
+		if strings.Contains(page, `data-link="/s/1"`) != (path == "/s/1") {
+			t.Errorf("unexpected copy link availability at %s", path)
+		}
 	}
 	if strings.Contains(request("/snippets?lang=Go", nil, 200), "Example") {
 		t.Error("language filter")

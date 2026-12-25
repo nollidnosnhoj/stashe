@@ -197,13 +197,19 @@ document.addEventListener('alpine:init', () => {
     }
   }))
 
-  Alpine.data('clipboard', () => ({
-    label: 'Copy',
+  Alpine.data('clipboard', (initialLabel = 'Copy') => ({
+    label: initialLabel,
     async copy() {
       try {
-        const response = await fetch(this.$el.dataset.url)
-        if (!response.ok) throw Error()
-        const text = await response.text()
+        const { link, url } = this.$el.dataset
+        let text
+        if (link) {
+          text = new URL(link, window.location.origin).href
+        } else {
+          const response = await fetch(url)
+          if (!response.ok) throw Error()
+          text = await response.text()
+        }
         try {
           await navigator.clipboard.writeText(text)
         } catch {
@@ -222,7 +228,7 @@ document.addEventListener('alpine:init', () => {
       } catch {
         this.label = 'Copy failed'
       }
-      setTimeout(() => this.label = 'Copy', 2200)
+      setTimeout(() => this.label = initialLabel, 2200)
     }
   }))
 })

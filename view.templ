@@ -206,6 +206,10 @@ templ detail(s snippet) {
 		<div class="flex flex-wrap gap-4 items-center mt-6 mb-4">
 			<h1 class="mr-auto wrap-anywhere">{ s.Title }</h1>
 			@favorite(s)
+			<button type="button" class="btn" x-data="clipboard('Copy link')" x-on:click="copy" data-link={ s.path() }>
+				@icon("M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 0 1 0 10h-2M8 12h8")
+				<span aria-live="polite" x-text="label">Copy link</span>
+			</button>
 			<a class="btn" href={ s.path() + "/edit" }>Edit</a>
 			<form method="post" action={ s.path() + "/delete" } x-data x-on:submit="if (!confirm('Delete this snippet permanently?')) $event.preventDefault()">
 				<button class="btn text-rose-300!">Delete</button>
